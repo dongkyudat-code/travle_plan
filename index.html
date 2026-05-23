@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 여행 플래너</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ─── 리셋 & 토큰 ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sky-light:   #e0f2fe;
+      --sky-mid:     #38bdf8;
+      --ocean:       #0ea5e9;
+      --deep:        #0369a1;
+      --indigo:      #4338ca;
+      --indigo-dark: #3730a3;
+      --white:       #ffffff;
+      --gray-50:     #f8fafc;
+      --gray-100:    #f1f5f9;
+      --gray-200:    #e2e8f0;
+      --gray-400:    #94a3b8;
+      --gray-500:    #64748b;
+      --gray-700:    #334155;
+      --gray-900:    #0f172a;
+      --amber-50:    #fffbeb;
+      --amber-200:   #fde68a;
+      --amber-400:   #fbbf24;
+      --amber-600:   #d97706;
+      --green-50:    #f0fdf4;
+      --green-300:   #86efac;
+      --green-600:   #16a34a;
+      --blue-50:     #eff6ff;
+      --blue-200:    #bfdbfe;
+      --blue-600:    #2563eb;
+      --radius-sm:   8px;
+      --radius-md:   12px;
+      --radius-lg:   20px;
+      --radius-xl:   28px;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:   0 4px 16px rgba(0,0,0,.10), 0 2px 8px rgba(0,0,0,.06);
+      --shadow-lg:   0 10px 40px rgba(0,0,0,.13), 0 4px 16px rgba(0,0,0,.08);
+      --shadow-hero: 0 2px 12px rgba(3,105,161,.25);
+    }
+
+    /* ─── 전체 레이아웃 ──────────────────────────────────────── */
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ─── 히어로 헤더 ────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 30%, #0369a1 65%, #4338ca 100%);
+      padding: 3.5rem 1.5rem 6rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 배경 장식 원 */
+    .hero::before,
+    .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      opacity: .15;
+      pointer-events: none;
+    }
+    .hero::before {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #fff, transparent);
+      top: -120px; right: -80px;
+    }
+    .hero::after {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, #a5f3fc, transparent);
+      bottom: 60px; left: -60px;
+    }
+
+    .hero-inner { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255,255,255,.18);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,.35);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: .3rem .9rem;
+      border-radius: 999px;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero-title {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 2px 16px rgba(3,105,161,.4);
+      line-height: 1.15;
+      margin-bottom: .85rem;
+      letter-spacing: -.02em;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(.95rem, 2.5vw, 1.15rem);
+      color: rgba(255,255,255,.85);
+      font-weight: 400;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    /* 물결 SVG 디바이더 */
+    .wave-divider {
+      display: block;
+      width: 100%;
+      margin-top: -1px;
+      line-height: 0;
+    }
+    .wave-divider svg { display: block; width: 100%; }
+
+    /* ─── 메인 콘텐츠 ────────────────────────────────────────── */
+    .main-content {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 0 1rem 4rem;
+      margin-top: -3.5rem; /* 히어로 위에 카드가 살짝 올라오게 */
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ─── 카드 공통 ──────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gray-700);
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card-title .icon {
+      width: 2rem; height: 2rem;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    /* ─── API 설정 패널 ──────────────────────────────────────── */
+    #apiPanel {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+
+    #apiPanel summary {
+      cursor: pointer;
+      padding: 1.1rem 1.75rem;
+      font-weight: 600;
+      font-size: .9rem;
+      color: var(--gray-500);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      transition: color .15s, background .15s;
+    }
+    #apiPanel summary::-webkit-details-marker { display: none; }
+    #apiPanel summary:hover { color: var(--deep); background: var(--gray-50); }
+    #apiPanel summary:focus-visible { outline: 2px solid var(--ocean); outline-offset: -2px; }
+
+    .api-panel-body { padding: 0 1.75rem 1.5rem; }
+
+    .api-row {
+      display: flex;
+      gap: .6rem;
+      margin-top: .85rem;
+      align-items: center;
+    }
+    .api-row label {
+      font-size: .8rem;
+      font-weight: 500;
+      color: var(--gray-500);
+      white-space: nowrap;
+      min-width: 140px;
+    }
+    .api-row input {
+      flex: 1;
+      padding: .5rem .75rem;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: .84rem;
+      font-family: 'Courier New', monospace;
+      color: var(--gray-700);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .api-row input:focus {
+      outline: none;
+      border-color: var(--ocean);
+      box-shadow: 0 0 0 3px rgba(14,165,233,.12);
+    }
+    #saveApiBtn {
+      margin-top: 1rem;
+      padding: .5rem 1.2rem;
+      background: linear-gradient(135deg, var(--ocean), var(--indigo));
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: opacity .15s, transform .1s;
+    }
+    #saveApiBtn:hover { opacity: .88; transform: translateY(-1px); }
+    #apiStatus {
+      font-size: .8rem;
+      color: var(--green-600);
+      margin-top: .5rem;
+      display: none;
+      font-weight: 500;
+    }
+
+    /* ─── 입력 폼 ────────────────────────────────────────────── */
+    #planForm {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: .45rem; }
+
+    .form-group label {
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--gray-700);
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="date"] {
+      padding: .65rem 1rem;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      font-size: .97rem;
+      font-family: inherit;
+      color: var(--gray-900);
+      background: var(--gray-50);
+      width: 100%;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--ocean);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(14,165,233,.12);
+    }
+    .form-group input::placeholder { color: var(--gray-400); }
+
+    .date-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .85rem;
+    }
+
+    /* 취향 버튼 */
+    #preferences {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-top: .15rem;
+    }
+
+    #preferences label {
+      display: flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .45rem .95rem;
+      border: 2px solid var(--gray-200);
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 500;
+      color: var(--gray-600, #475569);
+      user-select: none;
+      transition: border-color .18s, background .18s, color .18s, transform .1s, box-shadow .15s;
+      background: var(--white);
+    }
+    #preferences label:hover {
+      border-color: var(--ocean);
+      color: var(--deep);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(14,165,233,.15);
+    }
+    #preferences input[type="checkbox"] { display: none; }
+    #preferences label:has(input:checked) {
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--ocean), var(--indigo));
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(14,165,233,.35);
+    }
+
+    /* 생성 버튼 */
+    #generateBtn {
+      padding: .9rem 1.5rem;
+      background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 50%, #4338ca 100%);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      width: 100%;
+      letter-spacing: .02em;
+      transition: opacity .18s, transform .12s, box-shadow .15s;
+      box-shadow: 0 4px 18px rgba(14,165,233,.4);
+      position: relative;
+      overflow: hidden;
+    }
+    #generateBtn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+      opacity: 0;
+      transition: opacity .18s;
+    }
+    #generateBtn:hover:not(:disabled)::after { opacity: 1; }
+    #generateBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(14,165,233,.5);
+    }
+    #generateBtn:active:not(:disabled) { transform: translateY(0); }
+    #generateBtn:disabled {
+      background: linear-gradient(135deg, #94a3b8, #64748b);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ─── 로딩 ───────────────────────────────────────────────── */
+    #loading {
+      display: none;
+      background: linear-gradient(135deg, var(--sky-light), var(--blue-50));
+      border: 2px solid var(--blue-200);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      color: var(--deep);
+    }
+
+    .plane-loader {
+      font-size: 2.2rem;
+      display: block;
+      margin-bottom: .85rem;
+      animation: fly 1.8s ease-in-out infinite;
+    }
+
+    @keyframes fly {
+      0%   { transform: translateX(-18px) rotate(-8deg); }
+      50%  { transform: translateX(18px) rotate(8deg); }
+      100% { transform: translateX(-18px) rotate(-8deg); }
+    }
+
+    .loading-text {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--deep);
+      margin-bottom: .35rem;
+    }
+
+    .loading-sub {
+      font-size: .82rem;
+      color: var(--gray-500);
+    }
+
+    .loading-dots {
+      display: inline-flex;
+      gap: 5px;
+      margin-top: .75rem;
+    }
+    .loading-dots span {
+      width: 7px; height: 7px;
+      background: var(--ocean);
+      border-radius: 50%;
+      animation: dot-bounce .9s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: .18s; }
+    .loading-dots span:nth-child(3) { animation-delay: .36s; }
+    @keyframes dot-bounce {
+      0%, 80%, 100% { transform: scale(.7); opacity: .5; }
+      40%           { transform: scale(1.15); opacity: 1; }
+    }
+
+    /* ─── 에러 ───────────────────────────────────────────────── */
+    #errorMsg {
+      display: none;
+      background: #fff5f5;
+      border: 2px solid #feb2b2;
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      color: #c53030;
+      font-size: .9rem;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+
+    /* ─── 결과 영역 ──────────────────────────────────────────── */
+    #result { display: none; }
+
+    /* 섹션 카드 공통 */
+    .result-section {
+      border-radius: var(--radius-lg);
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--shadow-md);
+      background: var(--white);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      margin-bottom: 1.1rem;
+      padding-bottom: .85rem;
+      border-bottom: 2px solid currentColor;
+    }
+    .section-header .section-icon {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+    .section-header h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    /* 리뷰 섹션 — 앰버/오렌지 */
+    .section-review {
+      border: 2px solid var(--amber-200);
+    }
+    .section-review .section-header {
+      color: var(--amber-600);
+      border-color: var(--amber-200);
+    }
+    .section-review .section-header h3 { color: var(--amber-600); }
+
+    /* 일정 섹션 — 파랑 */
+    .section-schedule {
+      border: 2px solid var(--blue-200);
+    }
+    .section-schedule .section-header {
+      color: var(--blue-600);
+      border-color: var(--blue-200);
+    }
+    .section-schedule .section-header h3 { color: var(--blue-600); }
+
+    /* 팁 섹션 — 초록 */
+    .section-tips {
+      border: 2px solid var(--green-300);
+    }
+    .section-tips .section-header {
+      color: var(--green-600);
+      border-color: var(--green-300);
+    }
+    .section-tips .section-header h3 { color: var(--green-600); }
+
+    /* 리뷰 본문 */
+    .review-body {
+      font-size: .95rem;
+      color: var(--gray-700);
+      line-height: 1.8;
+    }
+
+    /* Day 블록 */
+    .day-block {
+      margin-bottom: 1.25rem;
+      background: var(--blue-50);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .day-block:last-child { margin-bottom: 0; }
+
+    .day-header {
+      background: linear-gradient(90deg, var(--ocean), var(--indigo));
+      color: #fff;
+      font-size: .88rem;
+      font-weight: 700;
+      padding: .55rem 1rem;
+      letter-spacing: .02em;
+    }
+
+    .day-body { padding: .75rem 1rem; }
+
+    .time-slot {
+      display: flex;
+      gap: .75rem;
+      padding: .45rem 0;
+      border-bottom: 1px solid var(--blue-200);
+      font-size: .9rem;
+      align-items: flex-start;
+    }
+    .time-slot:last-child { border-bottom: none; }
+
+    .time-label {
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: .8rem;
+      color: var(--white);
+      background: var(--ocean);
+      border-radius: 999px;
+      padding: .15rem .6rem;
+      line-height: 1.6;
+      min-width: 2.8rem;
+      text-align: center;
+    }
+    .time-label.evening { background: var(--indigo); }
+    .time-label.afternoon { background: var(--deep); }
+
+    .time-content { color: var(--gray-700); line-height: 1.6; }
+    .time-content strong { color: var(--gray-900); }
+
+    /* 기타 일정 텍스트(오전/오후/저녁 없는 줄) */
+    .day-misc {
+      font-size: .88rem;
+      color: var(--gray-500);
+      padding: .3rem 0;
+      font-style: italic;
+    }
+
+    /* 팁 불릿 */
+    .tip-list {
+      display: flex;
+      flex-direction: column;
+      gap: .7rem;
+    }
+
+    .tip-item {
+      display: flex;
+      gap: .75rem;
+      align-items: flex-start;
+      font-size: .93rem;
+      color: var(--gray-700);
+      line-height: 1.6;
+    }
+
+    .tip-bullet {
+      flex-shrink: 0;
+      width: 1.5rem; height: 1.5rem;
+      background: linear-gradient(135deg, #4ade80, #16a34a);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 700;
+      margin-top: .1rem;
+    }
+
+    /* 파싱 실패 폴백 */
+    .result-raw {
+      white-space: pre-wrap;
+      font-size: .93rem;
+      color: var(--gray-700);
+      line-height: 1.8;
+    }
+
+    /* 결과 액션 버튼 */
+    .result-actions {
+      display: flex;
+      gap: .6rem;
+      flex-wrap: wrap;
+      margin-top: .5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .6rem 1.1rem;
+      border-radius: var(--radius-md);
+      font-size: .88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .15s, transform .1s, box-shadow .12s;
+      border: 2px solid transparent;
+    }
+    .action-btn:hover { transform: translateY(-1px); }
+
+    #regenerateBtn {
+      background: linear-gradient(135deg, var(--ocean), var(--indigo));
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(14,165,233,.3);
+    }
+    #regenerateBtn:hover { box-shadow: 0 4px 18px rgba(14,165,233,.4); }
+    #regenerateBtn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
+
+    #resetBtn {
+      background: var(--white);
+      color: var(--gray-700);
+      border-color: var(--gray-200);
+    }
+    #resetBtn:hover { background: var(--gray-100); border-color: var(--gray-400); }
+
+    #copyBtn {
+      background: var(--white);
+      color: var(--deep);
+      border-color: var(--blue-200);
+    }
+    #copyBtn:hover { background: var(--blue-50); border-color: var(--ocean); }
+
+    /* ─── 경고 배너 ─────────────────────────────────────────── */
+    .warning-banner {
+      background: var(--amber-50);
+      border: 1.5px solid var(--amber-200);
+      border-radius: var(--radius-sm);
+      padding: .6rem .9rem;
+      font-size: .83rem;
+      color: #92400e;
+      margin-top: .5rem;
+      line-height: 1.5;
+    }
+
+    /* ─── 토스트 ─────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 1.75rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(1rem);
+      background: var(--gray-900);
+      color: #fff;
+      padding: .6rem 1.3rem;
+      border-radius: 999px;
+      font-size: .88rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s, transform .25s;
+      z-index: 9999;
+      white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,.25);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ─── 요약 섹션 — 보라/인디고 ──────────────────────────── */
+    .section-summary {
+      border: 2px solid #c4b5fd;
+    }
+    .section-summary .section-header {
+      color: #7c3aed;
+      border-color: #c4b5fd;
+    }
+    .section-summary .section-header h3 { color: #7c3aed; }
+
+    #summarizeBtn {
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(139,92,246,.3);
+    }
+    #summarizeBtn:hover:not(:disabled) { box-shadow: 0 4px 18px rgba(139,92,246,.4); }
+    #summarizeBtn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
+
+    /* ─── 반응형 ─────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .hero { padding: 2.5rem 1rem 5rem; }
+      .card { padding: 1.25rem 1.15rem; }
+      #apiPanel summary { padding: .9rem 1.15rem; }
+      .api-panel-body { padding: 0 1.15rem 1.25rem; }
+      .api-row { flex-direction: column; align-items: flex-start; }
+      .api-row label { min-width: unset; }
+      .date-row { grid-template-columns: 1fr; }
+      .result-section { padding: 1.1rem 1.1rem; }
+      .result-actions { flex-direction: column; }
+      .action-btn { justify-content: center; }
+      .main-content { margin-top: -2.5rem; }
+    }
+    @media (max-width: 380px) {
+      .hero-title { font-size: 1.65rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── 히어로 헤더 ─────────────────────────────────── -->
+  <header class="hero" role="banner">
+    <div class="hero-inner">
+      <span class="hero-badge">AI Powered Travel Planner</span>
+      <h1 class="hero-title">✈️ AI 여행 플래너</h1>
+      <p class="hero-subtitle">당신만의 완벽한 여행을 AI와 함께 계획하세요</p>
+    </div>
+  </header>
+
+  <!-- 물결 디바이더 -->
+  <div class="wave-divider" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 80" preserveAspectRatio="none" height="80">
+      <path fill="#f8fafc" d="M0,40 C240,80 480,0 720,40 C960,80 1200,0 1440,40 L1440,80 L0,80 Z"/>
+    </svg>
+  </div>
+
+  <!-- ── 메인 콘텐츠 ─────────────────────────────────── -->
+  <main class="main-content" id="app">
+
+    <!-- API 키 설정 패널 -->
+    <details id="apiPanel">
+      <summary>
+        <span aria-hidden="true">🔒</span>
+        API 키 설정
+        <span style="margin-left:auto; font-size:.8rem; opacity:.6;">(클릭하여 펼치기)</span>
+      </summary>
+      <div class="api-panel-body">
+        <div class="api-row">
+          <label for="orKeyInput">OpenRouter API 키</label>
+          <input type="password" id="orKeyInput" placeholder="sk-or-v1-..." autocomplete="off">
+        </div>
+        <div class="api-row">
+          <label for="oaKeyInput">OpenAI API 키 (폴백용)</label>
+          <input type="password" id="oaKeyInput" placeholder="sk-proj-..." autocomplete="off">
+        </div>
+        <button id="saveApiBtn" type="button">저장하기</button>
+        <p id="apiStatus" role="status">✓ API 키가 저장되었습니다.</p>
+      </div>
+    </details>
+
+    <!-- 입력 폼 카드 -->
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background:linear-gradient(135deg,#38bdf8,#0369a1);">🗺️</span>
+        여행 정보 입력
+      </div>
+      <form id="planForm" novalidate>
+        <div class="form-group">
+          <label for="destination">여행지</label>
+          <input type="text" id="destination" placeholder="예: 도쿄, 일본" autocomplete="off">
+        </div>
+
+        <div class="date-row">
+          <div class="form-group">
+            <label for="startDate">시작일</label>
+            <input type="date" id="startDate">
+          </div>
+          <div class="form-group">
+            <label for="endDate">종료일</label>
+            <input type="date" id="endDate">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>여행 취향 <span style="font-weight:400;color:#94a3b8;">(1개 이상 선택)</span></label>
+          <div id="preferences">
+            <label><input type="checkbox" value="맛집"><span>🍜 맛집</span></label>
+            <label><input type="checkbox" value="힐링"><span>🌿 힐링</span></label>
+            <label><input type="checkbox" value="액티비티"><span>🏄 액티비티</span></label>
+            <label><input type="checkbox" value="문화/역사"><span>🏛️ 문화/역사</span></label>
+            <label><input type="checkbox" value="쇼핑"><span>🛍️ 쇼핑</span></label>
+          </div>
+        </div>
+
+        <button type="submit" id="generateBtn">
+          ✈️ &nbsp;여행 일정 생성하기
+        </button>
+      </form>
+    </div>
+
+    <!-- 로딩 -->
+    <div id="loading" role="status" aria-live="polite">
+      <span class="plane-loader" aria-hidden="true">✈️</span>
+      <p class="loading-text">AI가 당신만의 여행을 준비하고 있어요...</p>
+      <p class="loading-sub">최대 30초 정도 소요될 수 있습니다</p>
+      <div class="loading-dots" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <!-- 에러 -->
+    <div id="errorMsg" role="alert"></div>
+
+    <!-- 결과 -->
+    <div id="result">
+      <div id="resultContent"></div>
+      <div class="result-actions">
+        <button id="regenerateBtn" type="button" class="action-btn">
+          🔄&nbsp; 다시 생성
+        </button>
+        <button id="resetBtn" type="button" class="action-btn">
+          🗑️&nbsp; 초기화
+        </button>
+        <button id="copyBtn" type="button" class="action-btn">
+          📋&nbsp; 클립보드에 복사
+        </button>
+        <button id="summarizeBtn" type="button" class="action-btn">
+          ✨&nbsp; AI 요약
+        </button>
+      </div>
+
+      <!-- 요약 결과 -->
+      <div id="summaryBox" style="display:none">
+        <div class="result-section section-summary">
+          <div class="section-header">
+            <span class="section-icon">✨</span>
+            <h3>AI 요약</h3>
+          </div>
+          <div id="summaryContent" class="review-body"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ───────────────────────────────────────────────
+    // 1. API 설정 상수 (JS 하드코딩 — 개발용)
+    //    실제 배포 시 UI 입력 방식 사용 권장
+    // ───────────────────────────────────────────────
+    const DEFAULT_OPENROUTER_API_KEY = "";  // .env 또는 앱 내 입력창에서 설정
+    const DEFAULT_OPENAI_API_KEY     = "";  // .env 또는 앱 내 입력창에서 설정
+
+    const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+    const OPENAI_ENDPOINT     = "https://api.openai.com/v1/chat/completions";
+    const OPENROUTER_MODEL         = "deepseek/deepseek-chat-v3-0324:free";
+    const SUMMARY_OPENROUTER_MODEL = "deepseek/deepseek-v3-0324:free";
+    const OPENAI_MODEL             = "gpt-4o-mini";
+
+    // ───────────────────────────────────────────────
+    // 2. API 키 해석 (우선순위: localStorage > JS 상수)
+    // ───────────────────────────────────────────────
+    function getApiKey(provider) {
+      const lsKey = provider === "openrouter"
+        ? localStorage.getItem("planner_or_key")
+        : localStorage.getItem("planner_oa_key");
+
+      if (lsKey && lsKey.trim() !== "") return lsKey.trim();
+
+      return provider === "openrouter"
+        ? DEFAULT_OPENROUTER_API_KEY
+        : DEFAULT_OPENAI_API_KEY;
+    }
+
+    // ───────────────────────────────────────────────
+    // 2-b. fetch 타임아웃 래퍼 (60초)
+    // ───────────────────────────────────────────────
+    function fetchWithTimeout(url, options, timeoutMs = 60000) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timerId));
+    }
+
+    // ───────────────────────────────────────────────
+    // 3. OpenRouter API 호출 함수
+    // ───────────────────────────────────────────────
+    async function callOpenRouter(messages) {
+      const apiKey = getApiKey("openrouter");
+      if (!apiKey) throw new Error("OpenRouter API 키가 설정되지 않았습니다.");
+
+      let response;
+      try {
+        response = await fetchWithTimeout(OPENROUTER_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Authorization":  `Bearer ${apiKey}`,
+            "Content-Type":   "application/json",
+            "HTTP-Referer":   window.location.href,
+            "X-Title":        "AI 여행 플래너"
+          },
+          body: JSON.stringify({
+            model: OPENROUTER_MODEL,
+            messages,
+            temperature: 0.8,
+            max_tokens: 4096
+          })
+        });
+      } catch (fetchErr) {
+        if (fetchErr.name === "AbortError") {
+          throw new Error("OpenRouter 요청 시간이 초과되었습니다 (60초).");
+        }
+        throw fetchErr;
+      }
+
+      if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        throw new Error(`OpenRouter 응답 오류 [${response.status}]: ${errorBody.slice(0, 200)}`);
+      }
+
+      const data = await response.json();
+
+      // choices 배열 또는 content 유효성 확인
+      if (!data.choices || !data.choices[0] || !data.choices[0].message || !data.choices[0].message.content) {
+        throw new Error("OpenRouter 응답 형식이 올바르지 않습니다.");
+      }
+
+      return data.choices[0].message.content.trim();
+    }
+
+    // ───────────────────────────────────────────────
+    // 3-b. model 파라미터를 받는 OpenRouter 호출 함수 (요약용)
+    // ───────────────────────────────────────────────
+    async function callOpenRouterWithModel(messages, model) {
+      const apiKey = getApiKey("openrouter");
+      if (!apiKey) throw new Error("OpenRouter API 키가 설정되지 않았습니다.");
+
+      let response;
+      try {
+        response = await fetchWithTimeout(OPENROUTER_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type":  "application/json",
+            "HTTP-Referer":  window.location.href,
+            "X-Title":       "AI 여행 플래너"
+          },
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature: 0.3,
+            max_tokens: 512
+          })
+        });
+      } catch (fetchErr) {
+        if (fetchErr.name === "AbortError") {
+          throw new Error("OpenRouter 요청 시간이 초과되었습니다 (60초).");
+        }
+        throw fetchErr;
+      }
+
+      if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        throw new Error(`OpenRouter 응답 오류 [${response.status}]: ${errorBody.slice(0, 200)}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.choices || !data.choices[0] || !data.choices[0].message || !data.choices[0].message.content) {
+        throw new Error("OpenRouter 응답 형식이 올바르지 않습니다.");
+      }
+
+      return data.choices[0].message.content.trim();
+    }
+
+    // ───────────────────────────────────────────────
+    // 4. OpenAI 폴백 함수
+    // ───────────────────────────────────────────────
+    async function callOpenAI(messages) {
+      const apiKey = getApiKey("openai");
+      if (!apiKey) throw new Error("OpenAI API 키가 설정되지 않았습니다.");
+
+      let response;
+      try {
+        response = await fetchWithTimeout(OPENAI_ENDPOINT, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type":  "application/json"
+          },
+          body: JSON.stringify({
+            model: OPENAI_MODEL,
+            messages,
+            temperature: 0.8,
+            max_tokens: 4096
+          })
+        });
+      } catch (fetchErr) {
+        if (fetchErr.name === "AbortError") {
+          throw new Error("OpenAI 요청 시간이 초과되었습니다 (60초).");
+        }
+        throw fetchErr;
+      }
+
+      if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        throw new Error(`OpenAI 응답 오류 [${response.status}]: ${errorBody.slice(0, 200)}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.choices || !data.choices[0] || !data.choices[0].message || !data.choices[0].message.content) {
+        throw new Error("OpenAI 응답 형식이 올바르지 않습니다.");
+      }
+
+      return data.choices[0].message.content.trim();
+    }
+
+    // ───────────────────────────────────────────────
+    // 5. 프롬프트 빌더
+    // ───────────────────────────────────────────────
+    function buildPrompt(destination, startDate, endDate, preferences) {
+      const start  = new Date(startDate);
+      const end    = new Date(endDate);
+      const days   = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
+      const prefStr = preferences.join(", ");
+
+      const systemPrompt = `당신은 15년 경력의 전문 여행 플래너입니다. 사용자의 여행지, 기간, 취향에 맞는 맞춤형 여행 일정을 한국어로 작성합니다. 응답은 반드시 아래 형식을 정확히 따르며, 각 섹션 제목은 대괄호([])로 표기합니다.`;
+
+      const userPrompt = `다음 조건으로 여행 일정을 작성해주세요.
+
+여행지: ${destination}
+여행 기간: ${startDate} ~ ${endDate} (총 ${days}일)
+여행 취향: ${prefStr}
+
+아래 형식을 반드시 지켜주세요:
+
+[여행지 적합성 리뷰]
+${startDate} ~ ${endDate} 시기의 ${destination} 날씨, 성수기/비수기 여부, 여행 특이사항을 3~5문장으로 작성해주세요.
+
+[일자별 일정]
+Day 1 (${startDate})
+  오전: 장소명 — 활동 설명 (소요시간)
+  오후: 장소명 — 활동 설명 (소요시간)
+  저녁: 장소명 — 활동 설명 (소요시간)
+
+Day 2 ~ Day ${days}도 같은 형식으로 작성하며, 선택한 취향(${prefStr})을 반드시 일정에 반영해주세요. 이동 동선 및 교통 팁도 각 날짜에 1개 이상 포함해주세요.
+
+[여행 팁]
+• 팁 1
+• 팁 2
+• 팁 3
+• 팁 4
+• 팁 5
+총 5개의 실용적인 팁(화폐, 언어, 예절, 치안, 추천 앱 등)을 불릿 리스트로 작성해주세요.`;
+
+      return [
+        { role: "system", content: systemPrompt },
+        { role: "user",   content: userPrompt }
+      ];
+    }
+
+    // ───────────────────────────────────────────────
+    // 6. 입력 검증 함수
+    //    반환: { valid: boolean, errors: string[], warnings: string[] }
+    // ───────────────────────────────────────────────
+    function validateInputs(destination, startDate, endDate, preferences) {
+      const errors   = [];
+      const warnings = [];
+
+      // 여행지 빈값 체크
+      if (!destination || destination.trim() === "") {
+        errors.push("여행지를 입력해주세요.");
+      }
+
+      // 날짜 필수 체크
+      if (!startDate) errors.push("시작일을 입력해주세요.");
+      if (!endDate)   errors.push("종료일을 입력해주세요.");
+
+      if (startDate && endDate) {
+        const start = new Date(startDate);
+        const end   = new Date(endDate);
+
+        // 종료일이 시작일 이전인 경우
+        if (end < start) {
+          errors.push("종료일은 시작일 이후여야 합니다.");
+        } else {
+          // 30일 초과 경고 (차단 아님 — PRD Q3 결정: 경고 후 진행)
+          const days = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
+          if (days > 30) {
+            warnings.push(`여행 기간이 ${days}일로 30일을 초과합니다. AI 응답이 길어질 수 있습니다.`);
+          }
+        }
+      }
+
+      // 취향 최소 1개 선택
+      if (!preferences || preferences.length === 0) {
+        errors.push("최소 1개의 취향을 선택해주세요.");
+      }
+
+      return {
+        valid: errors.length === 0,
+        errors,
+        warnings
+      };
+    }
+
+    // ───────────────────────────────────────────────
+    // 7. UI 헬퍼 함수들
+    // ───────────────────────────────────────────────
+
+    /** XSS 방어: HTML 특수문자 이스케이프 */
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function showLoading(show) {
+      document.getElementById("loading").style.display = show ? "block" : "none";
+    }
+
+    function showError(message) {
+      const el = document.getElementById("errorMsg");
+      // XSS 방지: textContent 사용
+      el.textContent = message;
+      el.style.display = message ? "block" : "none";
+    }
+
+    /**
+     * AI 응답 텍스트를 섹션별로 파싱해 카드 HTML로 렌더링.
+     * 모든 동적 텍스트는 escapeHtml()로 처리하여 XSS 방지.
+     */
+    function showResult(content) {
+      const resultEl  = document.getElementById("result");
+      const contentEl = document.getElementById("resultContent");
+
+      contentEl.innerHTML = buildResultHtml(content);
+      resultEl.style.display = "block";
+
+      // 결과 영역으로 부드럽게 스크롤
+      resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    /** AI 응답 텍스트를 3개 섹션 카드 HTML로 변환 */
+    function buildResultHtml(text) {
+      // 섹션 경계 파싱 — 대괄호 제목으로 분리
+      const reviewMatch   = text.match(/\[여행지 적합성 리뷰\]([\s\S]*?)(?=\[일자별 일정\]|\[여행 팁\]|$)/);
+      const scheduleMatch = text.match(/\[일자별 일정\]([\s\S]*?)(?=\[여행 팁\]|$)/);
+      const tipsMatch     = text.match(/\[여행 팁\]([\s\S]*?)$/);
+
+      const hasAnySection = reviewMatch || scheduleMatch || tipsMatch;
+
+      // 파싱 실패 시 안전한 전문 텍스트 표시
+      if (!hasAnySection) {
+        return `<div class="result-section" style="border:2px solid #e2e8f0;">
+          <pre class="result-raw">${escapeHtml(text)}</pre>
+        </div>`;
+      }
+
+      let html = "";
+
+      // ── 리뷰 섹션 ──────────────────────────────────
+      if (reviewMatch) {
+        const body = reviewMatch[1].trim();
+        html += `
+        <section class="result-section section-review" aria-label="여행지 적합성 리뷰">
+          <div class="section-header">
+            <span class="section-icon" aria-hidden="true">🌤️</span>
+            <h3>여행지 적합성 리뷰</h3>
+          </div>
+          <div class="review-body">${escapeHtml(body)}</div>
+        </section>`;
+      }
+
+      // ── 일정 섹션 ──────────────────────────────────
+      if (scheduleMatch) {
+        const scheduleText = scheduleMatch[1].trim();
+        html += `
+        <section class="result-section section-schedule" aria-label="일자별 일정">
+          <div class="section-header">
+            <span class="section-icon" aria-hidden="true">📅</span>
+            <h3>일자별 일정</h3>
+          </div>
+          ${buildScheduleHtml(scheduleText)}
+        </section>`;
+      }
+
+      // ── 팁 섹션 ────────────────────────────────────
+      if (tipsMatch) {
+        const tipsText = tipsMatch[1].trim();
+        html += `
+        <section class="result-section section-tips" aria-label="여행 팁">
+          <div class="section-header">
+            <span class="section-icon" aria-hidden="true">💡</span>
+            <h3>여행 팁</h3>
+          </div>
+          ${buildTipsHtml(tipsText)}
+        </section>`;
+      }
+
+      return html;
+    }
+
+    /** 일자별 일정 텍스트 → Day 블록 HTML */
+    function buildScheduleHtml(text) {
+      const lines = text.split("\n");
+      let html = "";
+      let currentDayHeader = null;
+      let currentSlots = [];
+
+      function flushDay() {
+        if (!currentDayHeader) return;
+        html += `<div class="day-block">
+          <div class="day-header">${escapeHtml(currentDayHeader)}</div>
+          <div class="day-body">${currentSlots.join("")}</div>
+        </div>`;
+        currentSlots = [];
+        currentDayHeader = null;
+      }
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        // Day N (날짜) 헤더 감지
+        if (/^Day\s+\d+/i.test(line)) {
+          flushDay();
+          currentDayHeader = line;
+          continue;
+        }
+
+        // 시간대 슬롯 감지 (오전/오후/저녁)
+        const timeMatch = line.match(/^(오전|오후|저녁)\s*[:：]\s*(.+)/);
+        if (timeMatch && currentDayHeader) {
+          const period = timeMatch[1];
+          const detail = timeMatch[2];
+          let labelClass = "";
+          if (period === "오후") labelClass = " afternoon";
+          if (period === "저녁") labelClass = " evening";
+
+          // "장소명 — 설명" 또는 "장소명 - 설명" 패턴 처리
+          const parts = detail.split(/\s*[—–\-]{1,2}\s*/);
+          let slotContent;
+          if (parts.length >= 2) {
+            slotContent = `<strong>${escapeHtml(parts[0])}</strong> — ${escapeHtml(parts.slice(1).join(" — "))}`;
+          } else {
+            slotContent = escapeHtml(detail);
+          }
+
+          currentSlots.push(`
+            <div class="time-slot">
+              <span class="time-label${labelClass}">${escapeHtml(period)}</span>
+              <span class="time-content">${slotContent}</span>
+            </div>`);
+          continue;
+        }
+
+        // 그 외 줄 (교통 팁 등)
+        if (currentDayHeader) {
+          currentSlots.push(`<p class="day-misc">${escapeHtml(line)}</p>`);
+        }
+      }
+      flushDay();
+
+      return html || `<p class="review-body">${escapeHtml(text)}</p>`;
+    }
+
+    /** 여행 팁 텍스트 → 번호 불릿 리스트 HTML */
+    function buildTipsHtml(text) {
+      const lines = text.split("\n")
+        .map(l => l.trim())
+        .filter(l => l.length > 0)
+        // 불릿 기호 제거
+        .map(l => l.replace(/^(?:[•·\-\*]|\d+[.):])\s*/, "").trim())
+        .filter(l => l.length > 0);
+
+      if (lines.length === 0) {
+        return `<p class="review-body">${escapeHtml(text)}</p>`;
+      }
+
+      const items = lines.map((line, i) => `
+        <div class="tip-item">
+          <span class="tip-bullet" aria-hidden="true">${i + 1}</span>
+          <span>${escapeHtml(line)}</span>
+        </div>`).join("");
+
+      return `<div class="tip-list" role="list">${items}</div>`;
+    }
+
+    // ───────────────────────────────────────────────
+    // 7-b. 여행 플랜 요약 함수
+    // ───────────────────────────────────────────────
+    let isSummarizing = false; // 요약 전용 동시 호출 방지 플래그
+
+    async function summarizePlan() {
+      if (isSummarizing) return;
+
+      // 현재 생성된 여행 플랜 텍스트 수집
+      const planText = document.getElementById("resultContent").innerText.trim();
+      if (!planText) {
+        showToast("먼저 여행 일정을 생성해주세요.");
+        return;
+      }
+
+      const summarizeBtn = document.getElementById("summarizeBtn");
+      isSummarizing = true;
+      summarizeBtn.disabled = true;
+      summarizeBtn.textContent = "✨  요약 중...";
+
+      // 요약 전용 messages 배열 구성
+      const summaryMessages = [
+        {
+          role: "system",
+          content: "당신은 여행 전문 에디터입니다. 주어진 여행 일정을 한국어로 간결하게 요약합니다."
+        },
+        {
+          role: "user",
+          content: `다음 여행 일정을 3~5문장으로 핵심만 요약해주세요. 여행지, 주요 하이라이트 활동, 특별 팁을 포함하세요.\n\n${planText}`
+        }
+      ];
+
+      try {
+        let summaryText = null;
+        let usedFallback = false;
+
+        // 1차: OpenRouter (SUMMARY_OPENROUTER_MODEL)
+        try {
+          summaryText = await callOpenRouterWithModel(summaryMessages, SUMMARY_OPENROUTER_MODEL);
+        } catch (orError) {
+          console.warn("요약 OpenRouter 호출 실패, OpenAI 폴백으로 전환합니다.", orError.message);
+          usedFallback = true;
+
+          // 2차: OpenAI 폴백
+          try {
+            summaryText = await callOpenAI(summaryMessages);
+          } catch (oaError) {
+            throw new Error(
+              `요약 생성에 실패했습니다.\nOpenRouter: ${orError.message}\nOpenAI: ${oaError.message}`
+            );
+          }
+        }
+
+        if (usedFallback) {
+          showToast("OpenRouter 연결 실패 — OpenAI(GPT-4o-mini)로 요약되었습니다.", 3500);
+        }
+
+        // 요약 결과 표시 (XSS 방어: textContent 사용)
+        const summaryContent = document.getElementById("summaryContent");
+        summaryContent.textContent = summaryText;
+        document.getElementById("summaryBox").style.display = "block";
+        document.getElementById("summaryBox").scrollIntoView({ behavior: "smooth", block: "start" });
+
+      } catch (err) {
+        showToast(err.message, 4000);
+        console.error("summarizePlan 오류:", err);
+      } finally {
+        isSummarizing = false;
+        summarizeBtn.disabled = false;
+        summarizeBtn.textContent = "✨  AI 요약";
+      }
+    }
+
+    function hideResult() {
+      document.getElementById("result").style.display = "none";
+      document.getElementById("resultContent").innerHTML = "";
+      document.getElementById("summaryBox").style.display = "none";
+      document.getElementById("summaryContent").textContent = "";
+    }
+
+    function setGenerateButtonState(isLoading) {
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = isLoading;
+      btn.textContent = isLoading ? "✈️  생성 중..." : "✈️  여행 일정 생성하기";
+    }
+
+    function showToast(message, durationMs = 2000) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), durationMs);
+    }
+
+    // ───────────────────────────────────────────────
+    // 8. 메인 생성 함수
+    // ───────────────────────────────────────────────
+    let isGenerating = false; // 동시 호출 방지 플래그
+
+    async function generatePlan() {
+      // 이미 생성 중이면 무시 (regenerateBtn 등 중복 클릭 방지)
+      if (isGenerating) return;
+      // 1. 입력값 수집
+      const destination   = document.getElementById("destination").value.trim();
+      const startDate     = document.getElementById("startDate").value;
+      const endDate       = document.getElementById("endDate").value;
+      const prefCheckboxes = document.querySelectorAll("#preferences input[type='checkbox']:checked");
+      const preferences   = Array.from(prefCheckboxes).map(cb => cb.value);
+
+      // 2. 입력 검증
+      const { valid, errors, warnings } = validateInputs(destination, startDate, endDate, preferences);
+
+      if (!valid) {
+        showError(errors.join("\n"));
+        return;
+      }
+
+      // 경고 처리 (차단 없이 알림 표시 후 진행)
+      if (warnings.length > 0) {
+        showError(""); // 에러 영역 초기화
+        // 경고는 별도 배너로 잠시 표시 (기존 에러와 혼용하지 않음)
+        showToast(warnings.join(" "), 4000);
+      } else {
+        showError(""); // 기존 에러 초기화
+      }
+
+      // 3. 로딩 UI 표시 및 버튼 비활성화
+      isGenerating = true;
+      hideResult();
+      showLoading(true);
+      setGenerateButtonState(true);
+      document.getElementById("regenerateBtn").disabled = true;
+
+      try {
+        // 4. 프롬프트 빌드
+        const messages = buildPrompt(destination, startDate, endDate, preferences);
+
+        // 5. OpenRouter 호출 시도 → 실패 시 OpenAI 폴백
+        let resultText = null;
+        let usedFallback = false;
+
+        try {
+          resultText = await callOpenRouter(messages);
+        } catch (orError) {
+          console.warn("OpenRouter 호출 실패, OpenAI 폴백으로 전환합니다.", orError.message);
+          usedFallback = true;
+
+          try {
+            resultText = await callOpenAI(messages);
+          } catch (oaError) {
+            // 두 API 모두 실패
+            throw new Error(
+              `두 API 모두 응답하지 않았습니다.\n` +
+              `OpenRouter: ${orError.message}\n` +
+              `OpenAI: ${oaError.message}`
+            );
+          }
+        }
+
+        // 6. 응답 렌더링
+        isGenerating = false;
+        showLoading(false);
+        setGenerateButtonState(false);
+        document.getElementById("regenerateBtn").disabled = false;
+
+        if (usedFallback) {
+          showToast("OpenRouter 연결 실패 — OpenAI(GPT-4o-mini)로 생성되었습니다.", 3500);
+        }
+
+        showResult(resultText);
+
+      } catch (err) {
+        // 7. 에러 처리
+        isGenerating = false;
+        showLoading(false);
+        setGenerateButtonState(false);
+        document.getElementById("regenerateBtn").disabled = false;
+        showError("일정 생성에 실패했습니다.\n" + err.message + "\n\n잠시 후 다시 시도해주세요.");
+        console.error("generatePlan 오류:", err);
+      }
+    }
+
+    // ───────────────────────────────────────────────
+    // 9. 이벤트 바인딩
+    // ───────────────────────────────────────────────
+
+    // 폼 제출 — 여행 일정 생성
+    document.getElementById("planForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      generatePlan();
+    });
+
+    // 다시 생성 버튼
+    document.getElementById("regenerateBtn").addEventListener("click", function () {
+      hideResult();
+      showError("");
+      generatePlan();
+    });
+
+    // 초기화 버튼
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      isGenerating = false;
+      document.getElementById("planForm").reset();
+      hideResult();
+      showError("");
+      showLoading(false);
+      setGenerateButtonState(false);
+      document.getElementById("regenerateBtn").disabled = false;
+    });
+
+    // 클립보드 복사 버튼 — innerHTML 대신 textContent 기반으로 수집
+    document.getElementById("copyBtn").addEventListener("click", async function () {
+      const content = document.getElementById("resultContent").innerText;
+      if (!content) return;
+
+      try {
+        await navigator.clipboard.writeText(content);
+        showToast("복사되었습니다!");
+      } catch {
+        // clipboard API 미지원 환경 폴백
+        const textarea = document.createElement("textarea");
+        textarea.value = content;
+        textarea.style.position = "fixed";
+        textarea.style.opacity  = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showToast("복사되었습니다!");
+      }
+    });
+
+    // AI 요약 버튼
+    document.getElementById("summarizeBtn").addEventListener("click", summarizePlan);
+
+    // API 키 저장 버튼
+    document.getElementById("saveApiBtn").addEventListener("click", function () {
+      const orKey = document.getElementById("orKeyInput").value.trim();
+      const oaKey = document.getElementById("oaKeyInput").value.trim();
+
+      // localStorage 저장 시 예외 처리 (비활성화 환경 대응)
+      try {
+        if (orKey) localStorage.setItem("planner_or_key", orKey);
+        if (oaKey) localStorage.setItem("planner_oa_key", oaKey);
+
+        const statusEl = document.getElementById("apiStatus");
+        statusEl.style.display = "block";
+        setTimeout(() => { statusEl.style.display = "none"; }, 2500);
+      } catch {
+        showToast("localStorage가 비활성화되어 API 키를 저장할 수 없습니다. 세션 내에서만 사용됩니다.", 4000);
+      }
+    });
+
+    // ───────────────────────────────────────────────
+    // 10. 페이지 초기화 — localStorage에서 API 키 복원
+    // ───────────────────────────────────────────────
+    (function initApiKeys() {
+      try {
+        const savedOr = localStorage.getItem("planner_or_key") || DEFAULT_OPENROUTER_API_KEY;
+        const savedOa = localStorage.getItem("planner_oa_key") || DEFAULT_OPENAI_API_KEY;
+        if (savedOr) document.getElementById("orKeyInput").value = savedOr;
+        if (savedOa) document.getElementById("oaKeyInput").value = savedOa;
+      } catch {
+        document.getElementById("orKeyInput").value = DEFAULT_OPENROUTER_API_KEY;
+        document.getElementById("oaKeyInput").value = DEFAULT_OPENAI_API_KEY;
+      }
+    })();
+  </script>
+</body>
+</html>
