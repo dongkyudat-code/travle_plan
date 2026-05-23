@@ -832,13 +832,15 @@
   <!-- 토스트 알림 -->
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <!-- config.local.js: 로컬 전용 키 파일 (gitignore됨). 없어도 동작함 -->
+  <script src="config.local.js" onerror="void(0)"></script>
+
   <script>
     // ───────────────────────────────────────────────
-    // 1. API 설정 상수 (JS 하드코딩 — 개발용)
-    //    실제 배포 시 UI 입력 방식 사용 권장
+    // 1. API 설정 상수 — config.local.js > 빈 문자열 순으로 fallback
     // ───────────────────────────────────────────────
-    const DEFAULT_OPENROUTER_API_KEY = "";  // .env 또는 앱 내 입력창에서 설정
-    const DEFAULT_OPENAI_API_KEY     = "";  // .env 또는 앱 내 입력창에서 설정
+    const DEFAULT_OPENROUTER_API_KEY = window.ENV_OPENROUTER_KEY || "";
+    const DEFAULT_OPENAI_API_KEY     = window.ENV_OPENAI_KEY     || "";
 
     const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
     const OPENAI_ENDPOINT     = "https://api.openai.com/v1/chat/completions";
